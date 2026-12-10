@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Simple ToDo</title>
+  <meta name="claude:search" content="Simple ToDoは、タスクの追加・完了・削除ができるシンプルなToDoリストアプリです。白いカードに赤を基調とした配色で、丸みのある日本語フォントを使っています。タスクはブラウザに保存され、未完了と完了の件数が表示されます。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #F7F8FA;
+      color: #DC2626;
+      font-family: "Zen Maru Gothic", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+      line-height: 1.5;
+      padding: 48px 16px;
+    }
+
+    .card {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+      padding: 32px;
+    }
+
+    /* ヘッダー */
+    .header {
+      margin-bottom: 24px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #DC2626;
+    }
+
+    .app-subtitle {
+      margin: 4px 0 0;
+      font-size: 15px;
+      color: #F87171;
+    }
+
+    /* 入力エリア */
+    .input-area {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .task-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 16px;
+      font-family: inherit;
+      color: #DC2626;
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .task-input::placeholder {
+      color: #F87171;
+    }
+
+    .task-input:focus {
+      border-color: #DC2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+
+    .add-button {
+      flex-shrink: 0;
+      height: 44px;
+      padding: 0 18px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      color: #FFFFFF;
+      background: #DC2626;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    .add-button:hover {
+      background: #B91C1C;
+    }
+
+    .add-button:active {
+      transform: scale(0.97);
+    }
+
+    .add-button:focus-visible,
+    .delete-button:focus-visible,
+    .task-checkbox:focus-visible {
+      outline: 2px solid #DC2626;
+      outline-offset: 2px;
+    }
+
+    /* タスク一覧 */
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid #E5E7EB;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #E5E7EB;
+      transition: background 0.15s;
+    }
+
+    .task-item:hover {
+      background: #F7F8FA;
+    }
+
+    .task-checkbox {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: #DC2626;
+      cursor: pointer;
+    }
+
+    .task-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 16px;
+      color: #DC2626;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .task-item.completed .task-text {
+      color: #AAAAAA;
+      text-decoration: line-through;
+    }
+
+    .delete-button {
+      flex-shrink: 0;
+      margin-left: 8px;
+      min-width: 56px;
+      height: 36px;
+      padding: 0 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #F87171;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s, border-color 0.15s;
+    }
+
+    .delete-button:hover {
+      color: #444444;
+      background: #F3F4F6;
+      border-color: #E5E7EB;
+    }
+
+    /* 空の状態 */
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      border-top: 1px solid #E5E7EB;
+    }
+
+    .empty-state[hidden] {
+      display: none;
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 12px;
+    }
+
+    .empty-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: #DC2626;
+    }
+
+    .empty-text {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: #F87171;
+    }
+
+    /* 件数表示 */
+    .summary {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 14px;
+      color: #F87171;
+    }
+
+    /* スマートフォン */
+    @media (max-width: 480px) {
+      body {
+        padding: 24px 16px;
+      }
+
+      .card {
+        padding: 20px 16px;
+      }
+
+      .app-title {
+        font-size: 30px;
+      }
+
+      .add-button {
+        padding: 0 14px;
+      }
+
+      .task-item {
+        padding: 8px 4px;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <h1 class="app-title">Simple ToDo</h1>
+      <p class="app-subtitle">今日やることを整理しよう</p>
+    </header>
+
+    <div class="input-area">
+      <input
+        type="text"
+        id="task-input"
+        class="task-input"
+        placeholder="新しいタスクを入力してください"
+        aria-label="新しいタスク"
+        autocomplete="off"
+      >
+      <button type="button" id="add-button" class="add-button">＋ 追加</button>
+    </div>
+
+    <ul id="task-list" class="task-list"></ul>
+
+    <div id="empty-state" class="empty-state" hidden>
+      <svg class="empty-icon" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+        <rect x="10" y="6" width="36" height="44" rx="6" stroke="#FCA5A5" stroke-width="3"/>
+        <path d="M19 20h18M19 29h18M19 38h10" stroke="#FCA5A5" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <p class="empty-title">タスクはまだありません</p>
+      <p class="empty-text">新しいタスクを追加してみましょう！</p>
+    </div>
+
+    <p id="summary" class="summary" aria-live="polite"></p>
+  </main>
+
+  <script>
+    var STORAGE_KEY = 'simple-todo-tasks';
+
+    // タスクの状態を一元管理
+    var tasks = [];
+
+    var taskInput = document.getElementById('task-input');
+    var addButton = document.getElementById('add-button');
+    var taskList = document.getElementById('task-list');
+    var emptyState = document.getElementById('empty-state');
+    var summary = document.getElementById('summary');
+
+    // ---------- LocalStorage ----------
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (error) {
+        console.error('タスクの保存に失敗しました:', error);
+      }
+    }
+
+    function loadTasks() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          return [];
+        }
+        var parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+          return [];
+        }
+        return parsed
+          .filter(function (item) {
+            return item &&
+              typeof item.id === 'string' &&
+              typeof item.text === 'string' &&
+              typeof item.completed === 'boolean';
+          })
+          .map(function (item) {
+            return { id: item.id, text: item.text, completed: item.completed };
+          });
+      } catch (error) {
+        console.error('タスクの読み込みに失敗しました:', error);
+        return [];
+      }
+    }
+
+    // ---------- タスク操作 ----------
+
+    function createId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function addTask(rawText) {
+      var text = rawText.trim();
+      if (text === '') {
+        return false;
+      }
+      tasks.push({ id: createId(), text: text, completed: false });
+      saveTasks();
+      render();
+      return true;
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(function (task) {
+        return task.id === id
+          ? { id: task.id, text: task.text, completed: !task.completed }
+          : task;
+      });
+      saveTasks();
+      render();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(function (task) {
+        return task.id !== id;
+      });
+      saveTasks();
+      render();
+    }
+
+    // ---------- 描画 ----------
+
+    function createTaskElement(task) {
+      var item = document.createElement('li');
+      item.className = 'task-item' + (task.completed ? ' completed' : '');
+
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'task-checkbox';
+      checkbox.checked = task.completed;
+      checkbox.id = 'task-' + task.id;
+      checkbox.setAttribute('aria-label', '完了にする: ' + task.text);
+      checkbox.addEventListener('change', function () {
+        toggleTask(task.id);
+      });
+
+      var label = document.createElement('label');
+      label.className = 'task-text';
+      label.htmlFor = checkbox.id;
+      label.textContent = task.text; // XSS対策: textContentを使用
+
+      var deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'delete-button';
+      deleteButton.textContent = '削除';
+      deleteButton.setAttribute('aria-label', 'タスクを削除: ' + task.text);
+      deleteButton.addEventListener('click', function () {
+        deleteTask(task.id);
+      });
+
+      item.appendChild(checkbox);
+      item.appendChild(label);
+      item.appendChild(deleteButton);
+      return item;
+    }
+
+    function renderSummary() {
+      var completedCount = tasks.filter(function (task) {
+        return task.completed;
+      }).length;
+      var activeCount = tasks.length - completedCount;
+      summary.textContent = '未完了：' + activeCount + '件\u3000｜\u3000完了：' + completedCount + '件';
+    }
+
+    function render() {
+      taskList.textContent = '';
+      var fragment = document.createDocumentFragment();
+      tasks.forEach(function (task) {
+        fragment.appendChild(createTaskElement(task));
+      });
+      taskList.appendChild(fragment);
+
+      var isEmpty = tasks.length === 0;
+      emptyState.hidden = !isEmpty;
+      taskList.style.display = isEmpty ? 'none' : '';
+      renderSummary();
+    }
+
+    // ---------- イベント ----------
+
+    function handleAdd() {
+      var added = addTask(taskInput.value);
+      if (added) {
+        taskInput.value = '';
+      }
+      taskInput.focus();
+    }
+
+    addButton.addEventListener('click', handleAdd);
+
+    taskInput.addEventListener('keydown', function (event) {
+      // IME変換中のEnterは無視
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        handleAdd();
+      }
+    });
+
+    // ---------- 初期化 ----------
+
+    tasks = loadTasks();
+    render();
+  </script>
+</body>
+</html>
